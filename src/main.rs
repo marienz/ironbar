@@ -542,13 +542,21 @@ fn find_monitor_for_output(output: &OutputInfo) -> Option<Monitor> {
 
     let monitor_desc = &output.description.clone().unwrap_or_default();
 
+    // Look for a matching name first, then fall back to description: "description" is not
+    // guaranteed to be unique ("name" is, but neither "name" nor "description" is guaranteed to be
+    // present, so falling back to "description" might still be useful).
     for i in 0..monitors.n_items() {
-        let Some(monitor) = monitors.item(i).and_downcast::<Monitor>() else {
-            continue;
-        };
-
-        if monitor.description().unwrap_or_default().as_str() == monitor_desc
-            || monitor.connector().unwrap_or_default().as_str() == output_name
+        if let Some(monitor) = monitors.item(i).and_downcast::<Monitor>()
+            && let Some(conn) = monitor.connector()
+            && conn.as_str() == output_name
+        {
+            return Some(monitor);
+        }
+    }
+    for i in 0..monitors.n_items() {
+        if let Some(monitor) = monitors.item(i).and_downcast::<Monitor>()
+            && let Some(desc) = monitor.description()
+            && desc.as_str() == monitor_desc
         {
             return Some(monitor);
         }
